@@ -64,6 +64,17 @@ fi
 
 echo -e "${GREEN}所有质量检查通过!${NC}"
 echo ""
+
+# 检查范式反馈
+FEEDBACK_FILE="docs/.feedback.md"
+if [ -f "$FEEDBACK_FILE" ]; then
+    FB_COUNT=$(grep -c "^## FB-\|^### FB-" "$FEEDBACK_FILE" 2>/dev/null || echo "0")
+    if [ "$FB_COUNT" -gt 0 ]; then
+        echo -e "${BLUE}检测到 $FB_COUNT 条范式改进建议。${NC}"
+        echo "在 AI 工具中输入 \"审核范式改进\" 查看详情。"
+        echo ""
+    fi
+fi
 echo "请用 OpenCode 输入以下内容开始发布准备:"
 echo ""
 echo -e "${GREEN}\"准备发布\"${NC}"
@@ -74,3 +85,5 @@ echo "  2. 建议版本号增量"
 echo "  3. 生成发布摘要（版本号 + 变更 + 检查结果）"
 echo "  4. 使用检查清单逐项确认 (templates/step4-release.md)"
 echo "  5. 辅助执行发布命令（需人工确认）"
+echo "  6. 运行 'bash scripts/verify-checklist.sh 4' 验证发布清单"
+echo "  7. 审核范式改进建议 (docs/.feedback.md)"

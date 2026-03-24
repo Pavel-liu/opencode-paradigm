@@ -40,8 +40,9 @@ TARGET_DIR="$(cd "$TARGET_DIR" && pwd)"
 TEMPLATE_DIR="$PARADIGM_DIR/templates"
 OPENCODE_TEMPLATE_DIR="$PARADIGM_DIR/opencode-template"
 HOOKS_DIR="$PARADIGM_DIR/scripts/hooks"
+SCRIPTS_DIR="$PARADIGM_DIR/scripts"
 
-echo -e "${BLUE}=== AI 与人协作开发范式 - 项目初始化 ===${NC}"
+echo -e "${BLUE}=== AI 与人协作开发范式 (Harness Engineering 增强版) - 项目初始化 ===${NC}"
 echo ""
 echo "脚手架目录: $PARADIGM_DIR"
 echo "目标项目:   $TARGET_DIR"
@@ -67,7 +68,7 @@ copy_file() {
 }
 
 # 步骤 1：复制模板文件
-echo -e "${BLUE}[1/3] 复制模板文件...${NC}"
+echo -e "${BLUE}[1/5] 复制模板文件...${NC}"
 mkdir -p "$TARGET_DIR/templates"
 
 for f in "$TEMPLATE_DIR"/*.md; do
@@ -77,14 +78,37 @@ for f in "$TEMPLATE_DIR"/*.md; do
     fi
 done
 
-# 步骤 2：复制 AGENTS.md
+# 步骤 2：复制 AGENTS.md 和 agents/ 子指令目录
 echo ""
-echo -e "${BLUE}[2/3] 复制 AGENTS.md...${NC}"
-copy_file "$OPENCODE_TEMPLATE_DIR/AGENTS.md" "$TARGET_DIR/AGENTS.md" "OpenCode 配置"
+echo -e "${BLUE}[2/5] 复制 AGENTS.md 和 Agent 指令文件...${NC}"
+copy_file "$OPENCODE_TEMPLATE_DIR/AGENTS.md" "$TARGET_DIR/AGENTS.md" "AGENTS.md (路由表)"
 
-# 步骤 3：安装 Git Hooks
+mkdir -p "$TARGET_DIR/agents"
+if [ -d "$OPENCODE_TEMPLATE_DIR/agents" ]; then
+    for f in "$OPENCODE_TEMPLATE_DIR/agents"/*.md; do
+        if [ -f "$f" ]; then
+            filename=$(basename "$f")
+            copy_file "$f" "$TARGET_DIR/agents/$filename" "Agent 指令"
+        fi
+    done
+fi
+
+# 步骤 3：复制验证脚本
 echo ""
-echo -e "${BLUE}[3/3] 安装 Git Hooks...${NC}"
+echo -e "${BLUE}[3/5] 复制验证脚本...${NC}"
+mkdir -p "$TARGET_DIR/scripts"
+
+SCRIPT_FILES="verify-checklist.sh check-arch.sh check-drift.sh check-entropy.sh progress.sh"
+for script_name in $SCRIPT_FILES; do
+    if [ -f "$SCRIPTS_DIR/$script_name" ]; then
+        copy_file "$SCRIPTS_DIR/$script_name" "$TARGET_DIR/scripts/$script_name" "验证脚本"
+        chmod +x "$TARGET_DIR/scripts/$script_name"
+    fi
+done
+
+# 步骤 4：安装 Git Hooks
+echo ""
+echo -e "${BLUE}[4/5] 安装 Git Hooks...${NC}"
 if [ -d "$TARGET_DIR/.git/hooks" ]; then
     for f in "$HOOKS_DIR"/*; do
         if [ -f "$f" ]; then
@@ -99,10 +123,49 @@ else
     echo "如需手动安装，运行: cp $HOOKS_DIR/* $TARGET_DIR/.git/hooks/"
 fi
 
+# 步骤 5：初始化 docs 目录
+echo ""
+echo -e "${BLUE}[5/5] 初始化 docs 目录...${NC}"
+mkdir -p "$TARGET_DIR/docs"
+
+# 创建空的进度文件模板（不覆盖已有的）
+if [ ! -f "$TARGET_DIR/docs/.progress.json" ]; then
+    cat > "$TARGET_DIR/docs/.progress.json" << 'PROGRESS_EOF'
+{
+  "project": "待填写",
+  "paradigm_version": "2.0",
+  "current_step": 0,
+  "step1": { "status": "pending", "completed_at": null, "artifacts": [] },
+  "step2": { "status": "pending", "completed_at": null, "tasks": [], "last_cargo_check": null, "last_cargo_clippy": null, "checklist_results": [] },
+  "step3": { "status": "pending", "completed_at": null, "test_results": { "total": 0, "passed": 0, "failed": 0 }, "fr_coverage": {} },
+  "step4": { "status": "pending", "completed_at": null, "version": null, "quality_checks": {} },
+  "session_log": []
+}
+PROGRESS_EOF
+    echo -e "${GREEN}[已创建]${NC} 进度文件 -> $TARGET_DIR/docs/.progress.json"
+else
+    echo -e "${GREEN}[跳过]${NC} 进度文件已存在"
+fi
+
 echo ""
 echo -e "${GREEN}=== 初始化完成 ===${NC}"
 echo ""
+echo "已复制的内容:"
+echo "  - AGENTS.md (精简路由表，~60 行)"
+echo "  - agents/ (7 个按需加载的指令文件)"
+echo "  - templates/ (10 个模板文件，含决策日志和反馈模板)"
+echo "  - scripts/ (5 个验证脚本)"
+echo "  - Git Hooks (pre-commit, commit-msg, pre-push)"
+echo "  - docs/.progress.json (进度追踪)"
+echo ""
 echo "下一步:"
 echo "  1. 编辑 AGENTS.md，填写项目信息"
-echo "  2. 用 OpenCode 打开项目"
+echo "  2. 用 AI 工具（OpenCode / Claude Code）打开项目"
 echo "  3. 输入\"开始需求分析\"，进入 Step 1"
+echo ""
+echo "可用的验证命令:"
+echo "  bash scripts/progress.sh          # 查看进度"
+echo "  bash scripts/verify-checklist.sh 1 # 验证 Step 1 检查清单"
+echo "  bash scripts/check-arch.sh         # 检查架构约束"
+echo "  bash scripts/check-drift.sh tests  # 检查需求-测试覆盖"
+echo "  bash scripts/check-entropy.sh      # 检查代码熵"
