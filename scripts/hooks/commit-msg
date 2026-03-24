@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# =============================================================================
+# commit-msg - Git commit-msg hook: 提交消息格式验证
+# =============================================================================
+# 安装: cp scripts/hooks/commit-msg .git/hooks/commit-msg && chmod +x .git/hooks/commit-msg
+#
+# 要求 Conventional Commits 格式:
+#   <type>(<scope>): <description>
+#
+# 类型: feat, fix, docs, style, refactor, perf, test, chore, build, ci
+# 示例: feat(auth): add JWT token refresh endpoint
+# =============================================================================
+
+set -euo pipefail
+
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+NC='\033[0m'
+
+COMMIT_MSG_FILE="$1"
+COMMIT_MSG=$(cat "$COMMIT_MSG_FILE")
+
+# 跳过合并提交
+if echo "$COMMIT_MSG" | head -1 | grep -q "^Merge "; then
+    exit 0
+fi
+
+# Conventional Commits 正则
+VALID_TYPES="feat|fix|docs|style|refactor|perf|test|chore|build|ci"
+PATTERN="^(${VALID_TYPES})(\(.+\))?!?: .+"
+
+if echo "$COMMIT_MSG" | head -1 | grep -qE "$PATTERN"; then
+    echo -e "${GREEN}[commit-msg] 提交消息格式正确。${NC}"
+    exit 0
+else
+    echo -e "${RED}[commit-msg] 提交消息格式不正确。${NC}"
+    echo ""
+    echo "  要求 Conventional Commits 格式:"
+    echo "    <type>(<scope>): <description>"
+    echo ""
+    echo "  允许的类型: $VALID_TYPES"
+    echo ""
+    echo "  示例:"
+    echo "    feat(auth): add JWT token refresh endpoint"
+    echo "    fix(db): resolve connection pool leak"
+    echo "    docs: update README installation guide"
+    echo ""
+    echo "  你的提交消息: $COMMIT_MSG"
+    exit 1
+fi
